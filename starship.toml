@@ -14,7 +14,6 @@ $directory\
 $git_branch\
 $git_state\
 $git_status\
-$cmd_duration\
 $character"""
 
 [palettes.purple]
@@ -22,7 +21,6 @@ violet = "#A675F5"
 plum = "#C792EA"
 lilac = "#D7B8FF"
 pink = "#FF79C6"
-muted = "#9D8AC7"
 red = "#FF5370"
 
 [character]
@@ -49,8 +47,3 @@ format = "[$state( $progress_current/$progress_total)]($style) "
 [git_status]
 style = "pink"
 format = "([$all_status$ahead_behind]($style) )"
-
-[cmd_duration]
-min_time = 2000
-style = "muted"
-format = "[$duration]($style) "
