@@ -14,14 +14,12 @@ $directory\
 $git_branch\
 $git_state\
 $git_status\
-$elixir$ruby$nodejs$golang$python$rust\
 $cmd_duration\
 $character"""
 
 [palettes.purple]
 violet = "#A675F5"
 plum = "#C792EA"
-grape = "#8F7FD6"
 lilac = "#D7B8FF"
 pink = "#FF79C6"
 muted = "#9D8AC7"
@@ -51,30 +49,6 @@ format = "[$state( $progress_current/$progress_total)]($style) "
 [git_status]
 style = "pink"
 format = "([$all_status$ahead_behind]($style) )"
-
-[elixir]
-style = "grape"
-format = "[ex $version]($style) "
-
-[ruby]
-style = "grape"
-format = "[rb $version]($style) "
-
-[nodejs]
-style = "grape"
-format = "[node $version]($style) "
-
-[golang]
-style = "grape"
-format = "[go $version]($style) "
-
-[python]
-style = "grape"
-format = "[py $version]($style) "
-
-[rust]
-style = "grape"
-format = "[rs $version]($style) "
 
 [cmd_duration]
 min_time = 2000
