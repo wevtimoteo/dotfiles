@@ -1,7 +1,10 @@
 theme = Catppuccin Frappe
 font-family = JuliaMono Nerd Font Mono
 font-family = JuliaMono
-font-size = 14.2
+font-size = 13.5
+font-thicken = true
+font-thicken-strength = 96
+adjust-cell-height = 10%
 window-padding-x = 6
 window-padding-y = 4
 window-padding-balance = equal
