@@ -165,6 +165,18 @@ nvim --headless "+Lazy! sync" +qa
 - Telescope for fuzzy finding
 - Which-key for keybinding discovery
 
+#### ElixirLS in Docker
+
+Build the language-server image once from the dotfiles checkout:
+
+```sh
+docker build -t dotfiles-elixir-ls:0.31.1 nvim/elixir-ls
+```
+
+With Docker running, open an Elixir file in Neovim and check `:LspInfo`. Neovim uses the detected Mix root, including umbrella roots, or the file's directory for standalone scripts. Standalone directories are mounted read-only. For Mix projects, ElixirLS can write its build cache and uses dependencies already available from the checkout. Prepare missing dependencies through your usual project workflow.
+
+The default image uses Elixir 1.20.4 and OTP 29. For another toolchain, launch Neovim with `ELIXIR_LS_IMAGE` set to a local image that starts ElixirLS over standard input and output.
+
 ## Keybindings
 
 These are the bindings configured in this repository. Keys separated by **then** are pressed in sequence. Uppercase letters require Shift.
