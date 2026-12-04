@@ -66,6 +66,33 @@ return {
     name = "catppuccin",
     priority = 1000,
     opts = {
+      -- Purple Frappé colours shared with tmux and Ghostty.
+      color_overrides = {
+        frappe = {
+          base = "#302a3d",
+          mantle = "#292437",
+          crust = "#231f30",
+          surface0 = "#40364f",
+          surface1 = "#514461",
+          surface2 = "#655477",
+          overlay0 = "#897a9d",
+          overlay1 = "#9a8aae",
+          overlay2 = "#ad9dbe",
+          subtext0 = "#c5bcd6",
+          subtext1 = "#d3c9e0",
+          text = "#e5ddf0",
+          lavender = "#cec0f0",
+          mauve = "#d9b7e9",
+        },
+      },
+      highlight_overrides = {
+        frappe = function(colors)
+          return {
+            CursorLine = { bg = colors.surface0 },
+            Visual = { fg = colors.crust, bg = "#d8b4ee" },
+          }
+        end,
+      },
       integrations = {
         alpha = true,
         cmp = true,
