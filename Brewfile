@@ -5,7 +5,6 @@ tap 'jorgelbg/tap'
 brew 'gnu-sed'
 brew 'ripgrep'
 brew 'fd'
-brew 'rg'
 brew 'fzf'
 
 # Terminal
@@ -15,7 +14,7 @@ brew 'starship'
 brew 'tmux'
 brew 'overmind'
 brew 'vivid'
-cask 'wezterm'
+cask 'ghostty'
 brew 'yazi'
 brew 'antidote'
 # yazi dependencies

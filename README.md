@@ -26,7 +26,7 @@ This setup prioritizes:
 
 ### Editor & Terminal
 - [neovim](https://neovim.io/) - Modern Vim with LSP, configured with [LazyVim](https://www.lazyvim.org/)
-- [wezterm](https://wezfurlong.org/wezterm) - GPU-accelerated terminal emulator with multiplexing
+- [Ghostty](https://ghostty.org/) - GPU-accelerated terminal emulator
 - [tmux](https://github.com/tmux/tmux) - Terminal multiplexer for session management
 - [starship](https://starship.rs/) - Fast, customizable shell prompt
 
@@ -58,20 +58,22 @@ This setup prioritizes:
 
 ```bash
 # Clone the repository
-git clone git://github.com/wevtimoteo/dotfiles.git
+git clone --branch macos https://github.com/wevtimoteo/dotfiles.git
 cd dotfiles
 
 # Preview what will be symlinked (dry run)
 ./install.zsh --simulate
 
-# Actually create symlinks
-./install.zsh
-
 # Install packages via Homebrew
 brew bundle
+
+# Create symlinks and install tmux plugins
+./install.zsh
 ```
 
 ### Post-Installation Configuration
+
+Open a new shell to load the shell configuration.
 
 #### 1. Git Configuration
 
