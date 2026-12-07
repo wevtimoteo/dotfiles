@@ -179,6 +179,13 @@ With Docker running, open an Elixir file in Neovim and check `:LspInfo`. Neovim 
 
 The default image uses Elixir 1.20.4 and OTP 29. For another toolchain, launch Neovim with `ELIXIR_LS_IMAGE` set to a local image that starts ElixirLS over standard input and output.
 
+### Rex on macOS
+
+1. In **Settings → Themes → Import Theme**, import [Purple Frappe](rex/Purple%20Frappe). In **Settings → Interface**, select **Dark** to keep it active in both macOS appearance modes. The palette uses [Catppuccin Frappé](https://catppuccin.com/palette/) with the overrides from [Ghostty](ghostty/config).
+2. In **Settings → Terminal**, choose **JuliaMono**, set the size to **13.5 pt** and line height adjustment to **10%**, and select a **Block** cursor with blink speed **Off**. Set **Option key** to **Right sends Alt**. In **Advanced Font Settings**, enable font smoothing and add **Symbols Nerd Font Mono** as a fallback.
+3. In **Settings → Interface → Customize panes**, set horizontal padding to **6 pt** and vertical padding to **4 pt**.
+4. Put [init.lua](rex/init.lua) in `${XDG_CONFIG_HOME:-$HOME/.config}/rex/`, or merge it into an existing `init.lua`. Run `rex config reload` from a Rex terminal to load the shortcuts. [Rex configuration reference](https://www.superlogical.com/rex/docs/customize/config)
+
 ## Keybindings
 
 These are the bindings configured in this repository. Keys separated by **then** are pressed in sequence. Uppercase letters require Shift.
@@ -208,16 +215,16 @@ Other bundled plugin bindings use the same prefix. **c** opens a window in the c
 
 On a fresh install, complete the tmux-fingers binary setup when its wizard appears, then reload tmux. [tmux-fingers installation](https://github.com/Morantron/tmux-fingers#installation)
 
-### Ghostty and Zsh
+### Ghostty, Rex and Zsh
 
 | Context | Shortcut | Action |
 | --- | --- | --- |
-| Ghostty | Shift+Enter | Send a distinct modified Enter to terminal apps. |
-| Ghostty | Left Option+f, Left Option+b | Send Meta+f or Meta+b for word movement. |
-| Ghostty and Zsh | Left Option+d | Send Meta+d. In Zsh, type a character afterwards to delete through its next occurrence. |
+| Ghostty and Rex | Shift+Enter | Send a distinct modified Enter to terminal apps. |
+| Ghostty and Rex | Left Option+f, Left Option+b | Send Meta+f or Meta+b for word movement. |
+| Ghostty, Rex and Zsh | Left Option+d | Send Meta+d. In Zsh, type a character afterwards to delete through its next occurrence. |
 | Zsh | Ctrl+r | Search shell history backwards. |
 
-Configuration files: [Ghostty](ghostty/config) and [Zsh](zshrc).
+See [Ghostty](ghostty/config), [Rex](rex/init.lua) and [Zsh](zshrc) for the bindings.
 
 ### Neovim and Vim
 
