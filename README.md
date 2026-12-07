@@ -71,6 +71,8 @@ brew bundle
 ./install.zsh
 ```
 
+The installer keeps symlinks that already point to this checkout. If it finds a conflicting file, directory or symlink, including during a dry run, it reports the path before making any changes. Move the conflicting item somewhere safe before rerunning the installer.
+
 ### Post-Installation Configuration
 
 Open a new shell to load the shell configuration.
