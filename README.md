@@ -186,6 +186,16 @@ The default image uses Elixir 1.20.4 and OTP 29. For another toolchain, launch N
 3. In **Settings → Interface → Customize panes**, set horizontal padding to **6 pt** and vertical padding to **4 pt**.
 4. Put [init.lua](rex/init.lua) in `${XDG_CONFIG_HOME:-$HOME/.config}/rex/`, or merge it into an existing `init.lua`. Run `rex config reload` from a Rex terminal to load the shortcuts. [Rex configuration reference](https://www.superlogical.com/rex/docs/customize/config)
 
+From this checkout, link the status bar into the same configuration directory. Keep it symlinked so it can find the existing Spotify and latency scripts.
+
+```sh
+ln -s "$PWD/rex/status-bar.py" "${XDG_CONFIG_HOME:-$HOME/.config}/rex/status-bar.py"
+```
+
+Press **Ctrl+Shift+B** in a local Rex terminal to toggle the compact Powerline below the window. The status text sits on one line beside a 50 × 50 px Spotify cover. It includes image icons for directory, session, time, battery, CPU, load and latency as space allows, plus the window list for an attached client on the default tmux socket.
+
+The tmux status bar is off by default. Run `tmux set status on` inside a tmux session to show it there.
+
 ## Keybindings
 
 These are the bindings configured in this repository. Keys separated by **then** are pressed in sequence. Uppercase letters require Shift.
