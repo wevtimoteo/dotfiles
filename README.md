@@ -192,9 +192,11 @@ From this checkout, link the status bar into the same configuration directory. K
 ln -s "$PWD/rex/status-bar.py" "${XDG_CONFIG_HOME:-$HOME/.config}/rex/status-bar.py"
 ```
 
-Press **Ctrl+Shift+B** in a local Rex terminal to toggle the compact Powerline below the window. The status text sits on one line beside a 50 × 50 px Spotify cover. It includes image icons for directory, session, time, battery, CPU, load and latency as space allows, plus the window list for an attached client on the default tmux socket.
+Press **Ctrl+Shift+B** in a local Rex terminal to toggle the compact Powerline. The status text sits on one line beside a 50 × 50 px Spotify cover. It includes image icons for directory, session, time, battery, CPU, load and latency as space allows, plus the window list for an attached client on the default tmux socket.
 
 The tmux status bar is off by default. Run `tmux set status on` inside a tmux session to show it there.
+
+Link [tmux-footer.py](rex/tmux-footer.py) into the Rex configuration directory and reload the config to use a three-row footer in the Rex pane hosting tmux. This mode requires one attached client in the tmux session, RGB colour and tmux graphics passthrough. **Ctrl+Shift+B** opens the footer when available and opens a dedicated Rex pane from other terminals. Toggling the footer off restores the session’s previous status settings.
 
 ## Keybindings
 

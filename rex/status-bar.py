@@ -110,15 +110,19 @@ def move(row, col):
     return f"\033[{row};{col}H"
 
 
-def picture(data, row, col, columns, rows, encoding):
+def graphics_packets(data, fields, chunk_size=4096):
     chunks = base64.b64encode(data).decode("ascii")
-    parts = [chunks[index:index + 4096] for index in range(0, len(chunks), 4096)]
-    placement = f"c={columns},r={rows}," if columns and rows else ""
-    first = f"\033_Ga=T,q=2,C=1,{placement}{encoding},"
-    packets = [f"{first}m={int(len(parts) > 1)};{parts[0]}\033\\"]
+    parts = [chunks[index:index + chunk_size] for index in range(0, len(chunks), chunk_size)]
+    packets = [f"\033_G{fields},m={int(len(parts) > 1)};{parts[0]}\033\\"]
     for index, part in enumerate(parts[1:], 2):
         packets.append(f"\033_Gm={int(index < len(parts))};{part}\033\\")
-    return move(row, col) + "".join(packets)
+    return packets
+
+
+def picture(data, row, col, columns, rows, encoding):
+    placement = f"c={columns},r={rows}," if columns and rows else ""
+    fields = f"a=T,q=2,C=1,{placement}{encoding}"
+    return move(row, col) + "".join(graphics_packets(data, fields))
 
 
 def near_segment(x, y, segment):
@@ -234,17 +238,20 @@ def system_metrics():
     ]
 
 
-def window_badges(windows, budget):
+def fitted_windows(windows, budget):
     if budget < 5:
-        return "", 0
+        return []
     windows = [(clipped(label, min(18, budget - 3)), active) for label, active in windows]
     total = sum(width(label) + 3 for label, _ in windows)
     if total > budget:
         windows = [(label, active) for label, active in windows if active]
+    return windows
 
+
+def window_badges(windows, budget):
     output = []
     columns = 0
-    for label, active in windows:
+    for label, active in fitted_windows(windows, budget):
         background, foreground = (ACTIVE, BG) if active else (CHIP, MUTED)
         output.append(f"\033[48;2;{background};38;2;{foreground}m {label} \033[48;2;{BG}m ")
         columns += width(label) + 3
