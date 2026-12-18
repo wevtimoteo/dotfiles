@@ -21,6 +21,8 @@ STOP = "@rex_image_footer_stop"
 OPTIONS = ("status-position", "status-format[0]", "status-format[1]", "status-format[2]", "status")
 PLACEHOLDER = "\U0010eeee"
 ROW_MARKS = ("\u0305", "\u030d", "\u030e")
+# About 5 seconds of polls without the client before the footer stops.
+MISSING_POLLS = 25
 CLIENT_FORMAT = (
     "#{client_tty}\t#{session_id}\t#{session_attached}\t#{client_width}\t#{pane_tty}\t"
     "#{session_name}\t#{pane_current_path}\t#{@rex_image_footer_stop}\t"
@@ -79,10 +81,8 @@ def toggle_state(tty):
     if not owner:
         return "start"
 
-    pid = str(json.loads(owner)["pid"])
-    process = bar["command"]("/bin/ps", "-ww", "-p", pid, "-o", "command=")
-    if "tmux-footer.py" in process and tty in process:
-        tmux("set-option", "-t", session_id, STOP, pid)
+    if footer_running(owner, tty):
+        tmux("set-option", "-t", session_id, STOP, str(json.loads(owner)["pid"]))
         return "stopping"
     restore_options(session_id, owner)
     return "start"
@@ -178,19 +178,35 @@ def footer_lines(columns, session, directory, windows, track, metrics, images):
     return tuple(lines)
 
 
+def footer_running(owner, tty):
+    pid = str(json.loads(owner)["pid"])
+    process = bar["command"]("/bin/ps", "-ww", "-p", pid, "-o", "command=")
+    return "tmux-footer.py" in process and tty in process
+
+
+def claim(session_id, tty):
+    stale = tmux("show-options", "-qv", "-t", session_id, OWNER)
+    if stale:
+        if footer_running(stale, tty) and json.loads(stale)["pid"] != os.getpid():
+            raise ValueError("another image footer owns this session")
+        restore_options(session_id, stale)
+    previous = {}
+    for name in OPTIONS:
+        if tmux("show-options", "-q", "-t", session_id, name):
+            previous[name] = tmux("show-options", "-qv", "-t", session_id, name)
+    owner = json.dumps({"pid": os.getpid(), "previous": previous})
+    # -o fails when another footer already owns the session.
+    tmux("set-option", "-o", "-t", session_id, OWNER, owner)
+    return owner
+
+
 def run_footer(tty, cells):
     attached = client(tty)
     if not attached:
         sys.exit("The image footer needs one attached client in the tmux session.")
     session_id = attached[0]
-    previous = {}
-    for name in OPTIONS:
-        if tmux("show-options", "-q", "-t", session_id, name):
-            previous[name] = tmux("show-options", "-qv", "-t", session_id, name)
-
     pid = str(os.getpid())
-    owner = json.dumps({"pid": os.getpid(), "previous": previous})
-    tmux("set-option", "-o", "-t", session_id, OWNER, owner)
+    owner = claim(session_id, tty)
     images = {}
     uploaded = {}
     ids = {name: secrets.randbelow(0xf00000) + 0x100000 for name in (*bar["ICONS"], "cover", "logo")}
@@ -200,6 +216,7 @@ def run_footer(tty, cells):
     last_lines = None
     missing = 0
     refresh_images_at = 0
+    last_error = None
 
     try:
         with tempfile.TemporaryDirectory(prefix="rex-footer-") as directory:
@@ -213,55 +230,68 @@ def run_footer(tty, cells):
                     except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
                         attached = None
                     if not attached:
+                        # Allow for slow polls and session switches before giving up.
                         missing += 1
-                        if missing >= 3:
+                        if missing >= MISSING_POLLS:
                             break
-                    elif attached[0] != session_id or attached[-1] == pid:
+                    elif attached[-1] == pid:
                         break
                     else:
                         missing = 0
+                        if attached[0] != session_id:
+                            # Follow the client to its new session.
+                            restore_options(session_id, owner)
+                            owner = claim(attached[0], tty)
+                            session_id = attached[0]
+                            uploaded, last_lines, refresh_images_at = {}, None, 0
                         _, columns, pane_tty, session, folder, windows, _ = attached
-                        new_sample = False
                         try:
-                            track, cover, logo, metrics = updates.get_nowait()
-                            new_sample = True
-                        except Empty:
-                            pass
-                        now = time.monotonic()
-                        if new_sample or (uploaded and now >= refresh_images_at):
-                            resending = now >= refresh_images_at
-                            assets = {name: b"" for name in bar["ICONS"]}
-                            if cover:
-                                assets["cover"] = cover
-                            if logo:
-                                assets["logo"] = logo
-                            packets = []
-                            images = {}
-                            for name, data in assets.items():
-                                image_id = ids[name]
-                                old = uploaded.get(name)
-                                if resending or not old or old[0] != data:
-                                    payload, rows, cols, encoding = image_placement(name, data, cells, cache)
-                                    packets.append(f"\033_Ga=d,d=I,q=2,i={image_id}\033\\")
-                                    fields = f"a=T,U=1,q=2,i={image_id},c={cols},r={rows},{encoding}"
-                                    packets.extend(bar["graphics_packets"](payload, fields, chunk_size=2048))
-                                    uploaded[name] = data, cols
-                                else:
-                                    cols = old[1]
-                                images[name] = image_id, cols
-                            if packets:
-                                send_graphics(pane_tty, packets)
-                            if resending:
-                                refresh_images_at = now + 12
-                        lines = footer_lines(columns, session, folder, windows, track, metrics, images)
-                        if lines != last_lines:
-                            commands = [("set-option", "-t", session_id, f"status-format[{i}]", line)
-                                        for i, line in enumerate(lines)]
-                            if last_lines is None:
-                                commands.extend((("set-option", "-t", session_id, "status-position", "bottom"),
-                                                 ("set-option", "-t", session_id, "status", "3")))
-                            batch(commands)
-                            last_lines = lines
+                            new_sample = False
+                            try:
+                                track, cover, logo, metrics = updates.get_nowait()
+                                new_sample = True
+                            except Empty:
+                                pass
+                            now = time.monotonic()
+                            if new_sample or (uploaded and now >= refresh_images_at) or (images and not uploaded):
+                                resending = now >= refresh_images_at
+                                assets = {name: b"" for name in bar["ICONS"]}
+                                if cover:
+                                    assets["cover"] = cover
+                                if logo:
+                                    assets["logo"] = logo
+                                packets = []
+                                images = {}
+                                for name, data in assets.items():
+                                    image_id = ids[name]
+                                    old = uploaded.get(name)
+                                    if resending or not old or old[0] != data:
+                                        payload, rows, cols, encoding = image_placement(name, data, cells, cache)
+                                        packets.append(f"\033_Ga=d,d=I,q=2,i={image_id}\033\\")
+                                        fields = f"a=T,U=1,q=2,i={image_id},c={cols},r={rows},{encoding}"
+                                        packets.extend(bar["graphics_packets"](payload, fields, chunk_size=2048))
+                                        uploaded[name] = data, cols
+                                    else:
+                                        cols = old[1]
+                                    images[name] = image_id, cols
+                                if packets:
+                                    send_graphics(pane_tty, packets)
+                                if resending:
+                                    refresh_images_at = now + 12
+                            lines = footer_lines(columns, session, folder, windows, track, metrics, images)
+                            if lines != last_lines:
+                                commands = [("set-option", "-t", session_id, f"status-format[{i}]", line)
+                                            for i, line in enumerate(lines)]
+                                if last_lines is None:
+                                    commands.extend((("set-option", "-t", session_id, "status-position", "bottom"),
+                                                     ("set-option", "-t", session_id, "status", "3")))
+                                batch(commands)
+                                last_lines = lines
+                        except (OSError, ValueError, subprocess.SubprocessError) as error:
+                            # Keep the footer alive and retry on the next poll.
+                            if str(error) != last_error:
+                                print(f"Image footer update failed: {error}", file=sys.stderr, flush=True)
+                                last_error = str(error)
                     stop.wait(bar["CONTEXT_INTERVAL"])
             finally:
                 stop.set()
