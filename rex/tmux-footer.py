@@ -171,8 +171,6 @@ def footer_lines(columns, session, directory, windows, track, metrics, images):
     title = track.get("title") or "Spotify idle"
     artist = track.get("artist")
     music = f"{artist} · {title}" if artist else title
-    if artist and not track.get("playing"):
-        music = f"Paused · {music}"
     lines[1] += f"#[fg={rgb(bar['FG'])}]" + literal(music, columns - used - sum(n for _, n in right) - 1)
     lines[1] += "#[align=right]" + "".join(segment for segment, _ in reversed(right))
     return tuple(lines)

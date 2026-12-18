@@ -10,12 +10,14 @@ from queue import Empty, SimpleQueue
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
 from threading import Event, Thread
 import time
 import unicodedata
+import zlib
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 TMUX = shutil.which("tmux") or next(
@@ -69,6 +71,12 @@ ICONS = {
     )),
     "clock": ("206;192;240", 8, (((12, 7), (12, 12), (15, 14)),)),
 }
+# A music note drawn on the default cover when no song is playing.
+DEFAULT_COVER_NOTE = (MUTED, 0, (
+    ((14, 16), (14, 6), (18, 7.5)),
+    ((11, 14.5), (13, 14.5), (14, 15.5), (14, 16.5), (13, 17.5), (11, 17.5), (10, 16.5),
+     (10, 15.5), (11, 14.5)),
+))
 
 
 def command(*args, timeout=3):
@@ -134,7 +142,10 @@ def near_segment(x, y, segment):
 
 @lru_cache(maxsize=32)
 def icon_pixels(name, wide, high):
-    colour, ring, paths = ICONS[name]
+    return outline_pixels(*ICONS[name], wide, high)
+
+
+def outline_pixels(colour, ring, paths, wide, high):
     rgb = bytes(map(int, colour.split(";")))
     lines = []
     for path in paths:
@@ -162,6 +173,29 @@ def icon_pixels(name, wide, high):
 def icon(name, row, col, cells):
     wide, high = cells[0] * 2, cells[1]
     return picture(icon_pixels(name, wide, high), row, col, 2, 1, f"f=32,s={wide},v={high}")
+
+
+def png(rgba, wide, high):
+    rows = b"".join(b"\0" + rgba[y * wide * 4:(y + 1) * wide * 4] for y in range(high))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", wide, high, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+@lru_cache(maxsize=1)
+def default_cover():
+    note = outline_pixels(*DEFAULT_COVER_NOTE, COVER_PIXELS, COVER_PIXELS)
+    background = bytes(map(int, CHIP.split(";")))
+    pixels = bytearray()
+    for index in range(0, len(note), 4):
+        alpha = note[index + 3]
+        pixels.extend(round(fg * alpha / 255 + bg * (255 - alpha) / 255)
+                      for fg, bg in zip(note[index:index + 3], background))
+        pixels.append(255)
+    return png(bytes(pixels), COVER_PIXELS, COVER_PIXELS)
 
 
 def badge(name, value, row, col, cells):
@@ -283,8 +317,6 @@ def frame(size, cells, track, cover, logo, folder, session, windows, metrics):
     title = track.get("title") or "Spotify idle"
     artist = track.get("artist")
     music = f"{artist} · {title}" if artist else title
-    if artist and not track.get("playing"):
-        music = f"Paused · {music}"
 
     logo_columns = math.ceil(SPOTIFY_LOGO_PIXELS / cell_width_px)
     if logo and (rows - row + 1) * cell_height_px >= SPOTIFY_LOGO_PIXELS and music_start + logo_columns < columns:
@@ -347,7 +379,13 @@ def sample_background(cache, updates, stop):
             cover = fetch_cover(new_url, cache)
             url = new_url
             next_cover_attempt = time.monotonic() + 30
-        updates.put((track, cover, logo, system_metrics()))
+        # Hide a paused song and its cover; keep the cover for when it resumes.
+        if track.get("playing"):
+            shown, artwork = track, cover or default_cover()
+        else:
+            shown = {"title": "Spotify paused"} if track.get("title") else {}
+            artwork = default_cover()
+        updates.put((shown, artwork, logo, system_metrics()))
         stop.wait(4)
 
 
